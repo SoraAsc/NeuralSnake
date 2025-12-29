@@ -1,0 +1,72 @@
+using UnityEngine;
+
+public class GameManager : MonoBehaviour
+{
+    public static GameManager Instance { get; private set; }
+
+    [SerializeField][Range(5, 20)] private uint _width, _height;
+    [SerializeField] private SpriteRenderer _tilePrefab;
+    [SerializeField] private Transform _gridContainer;
+    [SerializeField] private Color _oddColor, _evenColor;
+
+    private GridEnvironment _env;
+    private uint[,] _grid;
+
+    public GridEnvironment Env => _env;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        // DontDestroyOnLoad(gameObject);
+
+        _env = new();
+        _grid = new uint[_height, _width];
+        InitializeCameraAndGrid();
+    }
+
+    private void InitializeCameraAndGrid()
+    {
+        Camera cam = Camera.main;
+        cam.orthographic = true;
+        cam.transform.position = new Vector3(0f, 0f, -10f);
+
+        float aspect = Screen.width / Screen.height;
+        float gridAspect = _width / _height;
+
+        cam.orthographicSize = gridAspect > aspect ? _width / (2f * aspect) : _height / 2f;
+
+        for (int row = 0; row < _height; row++)
+        {
+            for (int col = 0; col < _width; col++)
+            {
+                _grid[row, col] = 0;
+                GenerateBackgroundTile(row, col);
+            }
+        }
+    }
+    
+    private void GenerateBackgroundTile(int row, int col)
+    {
+        float originX = -(_width - 1) / 2f;
+        float originY = -(_height - 1) / 2f;
+
+        float x = originX + col;
+        float y = originY + row;
+
+        bool isOdd = (row + col) % 2 != 0;
+        SpriteRenderer tileSR = Instantiate(
+            _tilePrefab,
+            new Vector2(x, y),
+            Quaternion.identity,
+            _gridContainer
+        );
+        tileSR.name = $"Tile_{row}x{col}";
+        tileSR.transform.localScale = Vector3.one * 0.95f;
+        tileSR.color = isOdd ? _oddColor : _evenColor;
+    }
+}
