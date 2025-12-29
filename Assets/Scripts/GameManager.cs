@@ -5,6 +5,7 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance { get; private set; }
 
     [SerializeField][Range(5, 20)] private uint _width, _height;
+    [SerializeField] private float _uiSidePadding = 3f; // world units (maybe i will use in the future)
     [SerializeField] private SpriteRenderer _tilePrefab;
     [SerializeField] private Transform _gridContainer;
     [SerializeField] private Color _oddColor, _evenColor;
@@ -22,7 +23,6 @@ public class GameManager : MonoBehaviour
             return;
         }
         Instance = this;
-        // DontDestroyOnLoad(gameObject);
 
         _env = new();
         _grid = new uint[_height, _width];
@@ -35,10 +35,13 @@ public class GameManager : MonoBehaviour
         cam.orthographic = true;
         cam.transform.position = new Vector3(0f, 0f, -10f);
 
-        float aspect = Screen.width / Screen.height;
-        float gridAspect = _width / _height;
+        float gridWidth  = _width + _uiSidePadding * 2f;
+        float gridHeight = _height;
 
-        cam.orthographicSize = gridAspect > aspect ? _width / (2f * aspect) : _height / 2f;
+        float aspect = Screen.width / Screen.height;
+        float gridAspect = gridWidth / gridHeight;
+
+        cam.orthographicSize = gridAspect > aspect ? gridWidth / (2f * aspect) : gridHeight / 2f;
 
         for (int row = 0; row < _height; row++)
         {

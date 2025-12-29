@@ -384,8 +384,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2541cf76a08f872479fa41b3c6b94587, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
-  _width: 10
+  _width: 5
   _height: 10
+  _uiSidePadding: 3
   _tilePrefab: {fileID: 2139314135528034821, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
   _gridContainer: {fileID: 2056602957}
   _oddColor: {r: 0.21698111, g: 0.15659486, b: 0.17672361, a: 1}
