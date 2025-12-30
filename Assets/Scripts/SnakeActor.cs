@@ -15,9 +15,17 @@ public class SnakeActor : MonoBehaviour
 
     private void Awake() => _mainControl = new();
 
-    private void OnEnable() => _mainControl.Enable();
+    private void OnEnable()
+    {
+        _mainControl.Enable();
+        TickManager.OnTick += HandleMovement;
+    }
 
-    private void OnDisable() => _mainControl.Disable();
+    private void OnDisable()
+    {
+        _mainControl.Disable();
+        TickManager.OnTick -= HandleMovement;
+    }
 
     private void Start()
     {
@@ -31,13 +39,8 @@ public class SnakeActor : MonoBehaviour
 
         _snake = new()
         {
-          (transform.GetChild(0).GetComponent<SpriteRenderer>(), Vector3Int.zero)
+            (transform.GetChild(0).GetComponent<SpriteRenderer>(), Vector3Int.zero)
         };
-    }
-
-    private void Update()
-    {
-        HandleMovement();
     }
 
     private void HandleMovement()
