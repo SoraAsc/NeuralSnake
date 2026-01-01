@@ -405,91 +405,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TickManager
   _ticksPerSecond: 5
---- !u!1001 &1842539820
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 1955803225719026663, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_Name
-      value: Apple
-      objectReference: {fileID: 0}
-    - target: {fileID: 1955803225719026663, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2139314135528034821, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_Color.b
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2139314135528034821, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_Color.g
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2139314135528034821, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_Color.r
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.9
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.9
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.9
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -6
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5809814798936378345, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
 --- !u!1 &2056602956
 GameObject:
   m_ObjectHideFlags: 0
@@ -569,9 +484,53 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: _moveDir.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: _moveDir.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: _tilePrefab
+      value: 
+      objectReference: {fileID: 2139314135528034821, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: bodyColor.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: bodyColor.b
+      value: 0.16470589
+      objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: bodyColor.g
+      value: 0.6039216
+      objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: bodyColor.r
+      value: 0.65882355
+      objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: headColor.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: headColor.b
+      value: 0.06657174
+      objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: headColor.g
+      value: 0.7453424
+      objectReference: {fileID: 0}
+    - target: {fileID: 5071321849838763675, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
+      propertyPath: headColor.r
+      value: 0.8301887
+      objectReference: {fileID: 0}
     - target: {fileID: 6709996598864579840, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
       propertyPath: m_Name
-      value: Snake
+      value: PlayerSnake
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -587,4 +546,3 @@ SceneRoots:
   - {fileID: 1078286058}
   - {fileID: 2056602957}
   - {fileID: 3334675011005439943}
-  - {fileID: 1842539820}

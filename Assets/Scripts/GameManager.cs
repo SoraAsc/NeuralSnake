@@ -10,9 +10,10 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Transform _gridContainer;
     [SerializeField] private Color _oddColor, _evenColor;
 
-    private GridEnvironment _env;
-    private uint[,] _grid;
+    [Header("Snake Params")]
+    [SerializeField] private bool dieOnContactWithWall;
 
+    private GridEnvironment _env;
     public GridEnvironment Env => _env;
 
     private void Awake()
@@ -25,7 +26,6 @@ public class GameManager : MonoBehaviour
         Instance = this;
 
         _env = new();
-        _grid = new uint[_height, _width];
         InitializeCameraAndGrid();
     }
 
@@ -45,14 +45,10 @@ public class GameManager : MonoBehaviour
 
         for (int row = 0; row < _height; row++)
         {
-            for (int col = 0; col < _width; col++)
-            {
-                _grid[row, col] = 0;
-                GenerateBackgroundTile(row, col);
-            }
+            for (int col = 0; col < _width; col++) GenerateBackgroundTile(row, col);
         }
     }
-    
+
     private void GenerateBackgroundTile(int row, int col)
     {
         float originX = -(_width - 1) / 2f;
@@ -71,5 +67,12 @@ public class GameManager : MonoBehaviour
         tileSR.name = $"Tile_{row}x{col}";
         tileSR.transform.localScale = Vector3.one * 0.95f;
         tileSR.color = isOdd ? _oddColor : _evenColor;
+    }
+    
+    public bool IsInside(Vector3 p)
+    {
+        float maxX = (_width - 1) / 2f;
+        float maxY = (_height - 1) / 2f;
+        return p.x >= -maxX && p.x <= maxX && p.y >= -maxY && p.y <= maxY;
     }
 }
