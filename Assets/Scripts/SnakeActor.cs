@@ -10,6 +10,7 @@ public abstract class SnakeActor : MonoBehaviour
     [SerializeField] private Color headColor, bodyColor;
 
     protected bool _isAlive = true;
+    protected int _pendingGrow = 0;
 
     protected virtual void OnEnable() => TickManager.OnTick += HandleMovement;
     protected virtual void OnDisable() => TickManager.OnTick -= HandleMovement;
@@ -26,11 +27,18 @@ public abstract class SnakeActor : MonoBehaviour
         Vector2Int startCell = GameManager.Instance.GetCenterCell();
 
         _body.Add(startCell);
-        _renderers.Add(transform.GetChild(0).GetComponent<SpriteRenderer>());
+        SpriteRenderer headSR = transform.GetChild(0).GetComponent<SpriteRenderer>();
+        headSR.transform.localScale = Vector3.one * 0.9f;
+        headSR.color = headColor;
+        _renderers.Add(headSR);
 
         UpdateVisual();
     }
 
+    public void Grow(int amount = 1)
+    {
+        _pendingGrow += amount;
+    }
 
     private void HandleMovement()
     {
@@ -56,7 +64,12 @@ public abstract class SnakeActor : MonoBehaviour
         }
 
         _body.Insert(0, next);
-        _body.RemoveAt(_body.Count - 1);
+        if (_pendingGrow > 0)
+        {
+            _pendingGrow--;
+            AddVisualSegment();
+        }
+        else _body.RemoveAt(_body.Count - 1);
 
         UpdateVisual();
     }
@@ -71,5 +84,13 @@ public abstract class SnakeActor : MonoBehaviour
     {
         _isAlive = false;
         _moveDir = Vector2Int.zero;
+    }
+
+    private void AddVisualSegment()
+    {
+        SpriteRenderer sr = Instantiate(_tilePrefab, transform);
+        sr.transform.localScale = Vector3.one * 0.9f;
+        sr.color = bodyColor;
+        _renderers.Add(sr);
     }
 }
