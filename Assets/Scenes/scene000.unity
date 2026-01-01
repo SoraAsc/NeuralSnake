@@ -392,6 +392,7 @@ MonoBehaviour:
   _gridContainer: {fileID: 2056602957}
   _oddColor: {r: 0.21698111, g: 0.15659486, b: 0.17672361, a: 1}
   _evenColor: {r: 0.11764707, g: 0.09411766, b: 0.10196079, a: 1}
+  dieOnContactWithWall: 0
 --- !u!114 &1078286060
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -446,15 +447,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1161169495080046499, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1161169495080046499, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1161169495080046499, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -8
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1161169495080046499, guid: 86fc5735ff7b3bd4684c4ffc40639db7, type: 3}
       propertyPath: m_LocalRotation.w

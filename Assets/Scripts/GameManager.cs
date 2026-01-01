@@ -15,6 +15,7 @@ public class GameManager : MonoBehaviour
 
     private GridEnvironment _env;
     public GridEnvironment Env => _env;
+    public bool DieOnContactWithWall => dieOnContactWithWall;
 
     private void Awake()
     {
@@ -68,11 +69,33 @@ public class GameManager : MonoBehaviour
         tileSR.transform.localScale = Vector3.one * 0.95f;
         tileSR.color = isOdd ? _oddColor : _evenColor;
     }
-    
-    public bool IsInside(Vector3 p)
+
+    public Vector2Int GetCenterCell()
     {
-        float maxX = (_width - 1) / 2f;
-        float maxY = (_height - 1) / 2f;
-        return p.x >= -maxX && p.x <= maxX && p.y >= -maxY && p.y <= maxY;
+        return new Vector2Int((int)_width / 2, (int)_height / 2);
+    }
+
+    public bool IsInsideCell(Vector2Int c)
+    {
+        return c.x >= 0 && c.x < _width &&
+            c.y >= 0 && c.y < _height;
+    }
+
+    public Vector2Int WrapCell(Vector2Int c)
+    {
+        c.x = (c.x + (int)_width) % (int)_width;
+        c.y = (c.y + (int)_height) % (int)_height;
+        return c;
+    }
+
+    public Vector3 CellToWorld(Vector2Int cell)
+    {
+        float originX = -(_width - 1) / 2f;
+        float originY = -(_height - 1) / 2f;
+
+        float x = originX + cell.x;
+        float y = originY + cell.y;
+
+        return new Vector3(x, y, -8f);
     }
 }

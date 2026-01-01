@@ -28,13 +28,12 @@ public class PlayerSnake : SnakeActor
     private void HandleDirection(InputAction.CallbackContext ctx)
     {
         Vector2 input = ctx.ReadValue<Vector2>();
-        Vector3Int newDir = new(
+        Vector2Int newDir = new(
             Mathf.RoundToInt(input.x),
-            Mathf.RoundToInt(input.y),
-            0
+            Mathf.RoundToInt(input.y)
         );
-        if (newDir == Vector3Int.zero) return;
-        if (_snake.Count > 1 && newDir + _moveDir == Vector3Int.zero) return;
+        if (newDir == Vector2Int.zero) return;
+        if (_body.Count > 1 && newDir + _moveDir == Vector2Int.zero) return;
         _moveDir = newDir;
     }
 }
