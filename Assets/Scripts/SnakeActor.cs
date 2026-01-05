@@ -7,6 +7,7 @@ public abstract class SnakeActor : MonoBehaviour
     protected List<Vector2Int> _body;
     protected List<SpriteRenderer> _renderers;
     [SerializeField] protected Vector2Int _moveDir;
+    protected Vector2Int _tempMoveDir; // used to prevent more than one input, before the movement update
     [SerializeField] private Color headColor, bodyColor;
 
     protected bool _isAlive = true;
@@ -19,18 +20,19 @@ public abstract class SnakeActor : MonoBehaviour
     protected virtual void Initialize()
     {
         _isAlive = true;
-        _moveDir = Vector2Int.zero;
+        _tempMoveDir = _moveDir = Vector2Int.zero;
 
         _body = new();
         _renderers = new();
 
-        Vector2Int startCell = GameManager.Instance.GetCenterCell();
+        Vector2Int startCell = GameManager.Instance.Env.GetRandomFreeCell();
 
         _body.Add(startCell);
         SpriteRenderer headSR = transform.GetChild(0).GetComponent<SpriteRenderer>();
         headSR.transform.localScale = Vector3.one * 0.9f;
         headSR.color = headColor;
         _renderers.Add(headSR);
+        GameManager.Instance.Env.Occupy(startCell, new SnakeSegment(this, startCell));
 
         UpdateVisual();
     }
@@ -42,34 +44,54 @@ public abstract class SnakeActor : MonoBehaviour
 
     private void HandleMovement()
     {
+        _moveDir = _tempMoveDir;
         if (!_isAlive || _moveDir == Vector2Int.zero) return;
-
         Vector2Int next = _body[0] + _moveDir;
+        next = GameManager.Instance.Env.Resolve(next);
 
-        if (!GameManager.Instance.IsInsideCell(next))
+        if (!GameManager.Instance.Env.IsInside(next) && !GameManager.Instance.Env.Wrap)
         {
-            if (GameManager.Instance.DieOnContactWithWall)
-            {
-                Die();
-                return;
-            }
-
-            next = GameManager.Instance.WrapCell(next);
-        }
-
-        if (_body.Contains(next))
-        {
-            Die();
+            Die(next);
             return;
         }
 
+        var hit = GameManager.Instance.Env.Get(next);
+
+        if (hit != null)
+        {
+            if (hit is Food food) food.Consume(this);
+            else if (hit is SnakeSegment seg)
+            {
+                if (seg.Owner == this && next == _body[^1])
+                {
+                    if (_pendingGrow > 0)
+                    {
+                        Die(next);
+                        return;
+                    }
+                }
+                else
+                {
+                    Die(next);
+                    return;
+                }
+            }
+        }
+
         _body.Insert(0, next);
+        GameManager.Instance.Env.Occupy(next, new SnakeSegment(this, next));
+
         if (_pendingGrow > 0)
         {
             _pendingGrow--;
             AddVisualSegment();
         }
-        else _body.RemoveAt(_body.Count - 1);
+        else
+        {
+            Vector2Int tail = _body[^1];
+            GameManager.Instance.Env.Vacate(tail);
+            _body.RemoveAt(_body.Count - 1);
+        }
 
         UpdateVisual();
     }
@@ -77,13 +99,29 @@ public abstract class SnakeActor : MonoBehaviour
     protected void UpdateVisual()
     {
         for (int i = 0; i < _body.Count; i++)
-            _renderers[i].transform.localPosition = GameManager.Instance.CellToWorld(_body[i]);
+            _renderers[i].transform.localPosition = GameManager.Instance.Env.CellToWorld(_body[i]);
     }
 
-    private void Die()
+    private void Die(Vector2Int cell)
     {
         _isAlive = false;
         _moveDir = Vector2Int.zero;
+        SpawnDeathTile(cell);
+        SpawnDeathTile(_body[0]);
+        // maybe in the future i will use
+        // foreach (var cell in _body) GameManager.Instance.Env.Vacate(cell);
+    }
+
+    // For now just to indicate
+    private void SpawnDeathTile(Vector2Int cell)
+    {
+        SpriteRenderer tileSR = Instantiate(
+            _tilePrefab,
+            GameManager.Instance.Env.CellToWorld(cell),
+            Quaternion.identity
+        );
+        tileSR.color = Color.darkBlue;
+        tileSR.transform.localScale = Vector3.one * 0.5f;
     }
 
     private void AddVisualSegment()
@@ -92,5 +130,18 @@ public abstract class SnakeActor : MonoBehaviour
         sr.transform.localScale = Vector3.one * 0.9f;
         sr.color = bodyColor;
         _renderers.Add(sr);
+    }
+}
+
+
+public readonly struct SnakeSegment : IGridEntity
+{
+    public SnakeActor Owner { get; }
+    public Vector2Int Cell { get; }
+
+    public SnakeSegment(SnakeActor owner, Vector2Int cell)
+    {
+        Owner = owner;
+        Cell = cell;
     }
 }
