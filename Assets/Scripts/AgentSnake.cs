@@ -1,15 +1,85 @@
+using System.Collections.Generic;
+using System.Linq;
 using NNW.Core.RL;
+using UnityEngine;
 
 public class AgentSnake : SnakeActor
 {
     private QLearningAgent _agent;
-
+    [SerializeField] private int episodes = 0, bestBodyLength;
+    [SerializeField] private float reward, bestReward;
+    [SerializeField] private double bodyAverage = 0f, rewardAverage = 0f;
+    private List<int> bodyMeans;
+    private List<float> rewardMeans;
     protected override void Initialize()
     {
         base.Initialize();
+
         _agent = QLearningAgent.Create(
             GameManager.Instance.Env.GetNumStates(),
             GameManager.Instance.Env.GetNumActions()
         );
+        reward = bestReward = 0f;
+        bodyMeans = new();
+        rewardMeans = new();
+
+        _agent.SetPolicy(PolicyType.EpsilonGreedy, 0.1f);
+
+        episodes = bestBodyLength = 0;
+        rewardAverage = bodyAverage = 0f;
+    }
+
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+        TickManager.OnTick += HandleDirection;
+    }
+
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+        TickManager.OnTick -= HandleDirection;
+    }
+
+    private void HandleDirection()
+    {
+        var env = GameManager.Instance.Env;
+
+        uint state = env.GetState(this);
+        uint action = _agent.ChooseAction(state);
+
+        env.Step(this, action);
+
+        uint nextState = env.GetState(this);
+        float reward = env.GetReward(this);
+        bool done = env.IsDone(this);
+
+        this.reward += reward;
+
+        _agent.Update(state, action, reward, nextState, done);
+
+        if (done)
+        {
+            if (bestReward < this.reward) bestReward = this.reward;
+            if (_body.Count > bestBodyLength) bestBodyLength = _body.Count;
+            rewardMeans.Add(this.reward);
+            bodyMeans.Add(_body.Count);
+            bodyAverage = bodyMeans.Average();
+            rewardAverage = rewardMeans.Average();
+            GameManager.Instance.Env.Reset(this);
+            this.reward = 0f;
+            episodes++;
+            // if (episodes == 500) _agent.SetPolicy(PolicyType.Greedy, 0.0f);
+        }
+    }
+
+    public void ApplyAction(uint action)
+    {
+        Vector2Int dir = _moveDir == Vector2Int.zero ? Vector2Int.right : _moveDir;
+
+        if (action == 0) dir = new Vector2Int(-dir.y, dir.x); // left
+        else if (action == 2) dir = new Vector2Int(dir.y, -dir.x); // right
+
+        _tempMoveDir = dir;
     }
 }

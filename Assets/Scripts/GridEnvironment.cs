@@ -1,48 +1,77 @@
 using System.Collections.Generic;
+using System.Linq;
 using NNW.Core.RL;
 using UnityEngine;
-public class GridEnvironment : IEnvironment
+
+public class GridEnvironment : IEnvironment<AgentSnake>
 {
     public Vector2Int Size;
     public bool Wrap;
+    private readonly HashSet<SnakeActor> _snakes = new();
     private readonly Dictionary<Vector2Int, IGridEntity> _cells = new();
+    private readonly Dictionary<AgentSnake, float> _lastFoodDistance = new();
+    private readonly HashSet<AgentSnake> _ateFoodThisStep = new();
+
+    public Food CurrentFood { get; private set; }
 
     public GridEnvironment(bool wrap, Vector2Int size)
     {
         Wrap = wrap;
         Size = size;
-        Reset();
+        ResetEnv();
     }
 
-    public float GetReward()
+    public void Register(SnakeActor snake) => _snakes.Add(snake);
+
+    public void SetCurrentFood(Food food) => CurrentFood = food;
+
+    public void Step(AgentSnake agent, uint action) => agent.ApplyAction(action);
+
+    public uint GetState(AgentSnake agent) => SnakeStateEncoder.Encode(agent, this);
+
+    public float GetReward(AgentSnake agent)
     {
-        // Eat Food +1
-        // Death -10
-        // -0.01 for each step
-        // +0.1 Approach Food
-        // -0.1 Run of the food
-        throw new System.NotImplementedException();
+        if (!agent.IsAlive) return -10f; // Death -10
+        // float reward = -0.01f; // step penalty
+        float reward = 0f;
+
+        float currentDist = DistanceToFood(agent);
+
+        if (!_lastFoodDistance.TryGetValue(agent, out float lastDist))
+            lastDist = currentDist;
+
+        if (currentDist < lastDist) reward += 0.1f; // +0.1 Approach Food
+        else if (currentDist > lastDist) reward -= 0.1f; // -0.1 Run of the food
+
+        if (_ateFoodThisStep.Remove(agent)) reward += 1f; // Eat Food +1
+
+        _lastFoodDistance[agent] = currentDist;
+
+        return reward;
     }
 
-    public uint GetState()
-    {
-        throw new System.NotImplementedException();
-    }
+    public bool IsEnvDone() => (Size.x * Size.y) - 1 <= _cells.Count || _snakes.All(s => !s.IsAlive);
+    public bool IsDone(AgentSnake agent) => !agent.IsAlive;
 
-    public bool IsDone()
+    public void ResetEnv()
     {
-        throw new System.NotImplementedException();
-    }
+        _ateFoodThisStep.Clear();
+        _lastFoodDistance.Clear();
+        _cells.Clear();
+        foreach (var snake in _snakes) snake.ClearSnake();
 
-    public uint Reset()
-    {
         GameManager.Instance.SpawnFood(this);
-        return 0;
+
+        foreach (var snake in _snakes) snake.HandleInit();
     }
 
-    public bool Step(uint action)
+    public void Reset(AgentSnake agent)
     {
-        return false;
+        agent.ResetSnake();
+        _lastFoodDistance.Remove(agent);
+        _ateFoodThisStep.Remove(agent);
+
+        agent.HandleInit();
     }
 
     // 0 -> Turn Left, 1 -> Continue, 2 -> Turn Right (relative to current movement)
@@ -50,8 +79,8 @@ public class GridEnvironment : IEnvironment
 
     // Danger Left/Right/Front
     // Food Left/Right/Front
-    public uint GetNumStates() => 2 ^ 6; // 2 signal for each of these states
-    
+    public uint GetNumStates() => 1u << 6; // 2 signal for each of these states
+
     //----------------- Custom -----------------//
     public bool IsInside(Vector2Int p) => p.x >= 0 && p.y >= 0 && p.x < Size.x && p.y < Size.y;
 
@@ -71,7 +100,15 @@ public class GridEnvironment : IEnvironment
 
     public void Occupy(Vector2Int p, IGridEntity e) => _cells[p] = e;
 
-    public void Vacate(Vector2Int p) => _cells.Remove(p);
+    public void Vacate(Vector2Int p, IGridEntity expected = null)
+    {
+        if (!_cells.TryGetValue(p, out var current)) return;
+
+        if (expected != null && !ReferenceEquals(current, expected)) return;
+
+        _cells.Remove(p);
+    }
+
 
     public Vector2Int GetCenterCell()
     {
@@ -83,22 +120,10 @@ public class GridEnvironment : IEnvironment
         int freeCount = Size.x * Size.y - _cells.Count;
         if (freeCount <= 0) return -Vector2Int.one;
 
-        int index = Random.Range(0, freeCount);
-
+        List<Vector2Int> frees = new();
         foreach (var cell in AllCells())
-        {
-            if (IsFree(cell))
-            {
-                if (index-- == 0) return cell;
-            }
-        }
-        return -Vector2Int.one;
-    }
-
-    IEnumerable<Vector2Int> AllCells()
-    {
-        for (int y = 0; y < Size.y; y++)
-            for (int x = 0; x < Size.x; x++) yield return new Vector2Int(x, y);
+            if (IsFree(cell)) frees.Add(cell);
+        return frees[Random.Range(0, frees.Count)];
     }
 
     public Vector3 CellToWorld(Vector2Int cell)
@@ -110,6 +135,32 @@ public class GridEnvironment : IEnvironment
         float y = originY + cell.y;
 
         return new Vector3(x, y, -8f);
+    }
+
+    public void NotifyFoodEaten(AgentSnake agent) => _ateFoodThisStep.Add(agent);
+
+    private IEnumerable<Vector2Int> AllCells()
+    {
+        for (int y = 0; y < Size.y; y++)
+            for (int x = 0; x < Size.x; x++) yield return new Vector2Int(x, y);
+    }
+
+    private float DistanceToFood(AgentSnake agent)
+    {
+        Vector2Int head = agent.Head;
+
+        float min = float.MaxValue;
+
+        foreach (var e in _cells.Values)
+        {
+            if (e is Food food)
+            {
+                float d = Vector2Int.Distance(head, food.Cell);
+                if (d < min) min = d;
+            }
+        }
+
+        return min == float.MaxValue ? 0f : min;
     }
 }
 

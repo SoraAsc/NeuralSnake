@@ -5,7 +5,7 @@ public abstract class SnakeActor : MonoBehaviour
 {
     [SerializeField] private SpriteRenderer _tilePrefab;
     protected List<Vector2Int> _body;
-    protected List<SpriteRenderer> _renderers;
+    protected List<SpriteRenderer> _renderers, _deathRenderes;
     [SerializeField] protected Vector2Int _moveDir;
     protected Vector2Int _tempMoveDir; // used to prevent more than one input, before the movement update
     [SerializeField] private Color headColor, bodyColor;
@@ -13,17 +13,28 @@ public abstract class SnakeActor : MonoBehaviour
     protected bool _isAlive = true;
     protected int _pendingGrow = 0;
 
+    public bool IsAlive => _isAlive;
+    public Vector2Int CurrentDirection => _moveDir;
+    public Vector2Int Head => _body[0];
+
     protected virtual void OnEnable() => TickManager.OnTick += HandleMovement;
     protected virtual void OnDisable() => TickManager.OnTick -= HandleMovement;
     private void Start() => Initialize();
 
     protected virtual void Initialize()
     {
+        HandleInit();
+        GameManager.Instance.Env.Register(this);
+    }
+
+    public void HandleInit()
+    {
         _isAlive = true;
         _tempMoveDir = _moveDir = Vector2Int.zero;
 
         _body = new();
         _renderers = new();
+        _deathRenderes = new();
 
         Vector2Int startCell = GameManager.Instance.Env.GetRandomFreeCell();
 
@@ -40,6 +51,28 @@ public abstract class SnakeActor : MonoBehaviour
     public void Grow(int amount = 1)
     {
         _pendingGrow += amount;
+    }
+
+    public void ResetSnake()
+    {
+        foreach (var cell in _body)
+        {
+            var e = GameManager.Instance.Env.Get(cell);
+            if (e is SnakeSegment seg && seg.Owner == this) GameManager.Instance.Env.Vacate(cell);
+        }
+        ClearSnake();
+    }
+
+    public void ClearSnake()
+    {
+        for (int i = _renderers.Count - 1; i > 0 ; i--) Destroy(_renderers[i].gameObject);
+        for (int i = _deathRenderes.Count - 1; i >= 0 ; i--) Destroy(_deathRenderes[i].gameObject);
+        _body.Clear();
+        _renderers.Clear();
+        _deathRenderes.Clear();
+        _tempMoveDir = _moveDir = Vector2Int.zero;
+        _pendingGrow = 0;
+        _isAlive = false;
     }
 
     private void HandleMovement()
@@ -89,8 +122,9 @@ public abstract class SnakeActor : MonoBehaviour
         else
         {
             Vector2Int tail = _body[^1];
-            GameManager.Instance.Env.Vacate(tail);
+            var entity = GameManager.Instance.Env.Get(tail);
             _body.RemoveAt(_body.Count - 1);
+            if(entity is SnakeSegment seg && seg.Owner == this) GameManager.Instance.Env.Vacate(tail);
         }
 
         UpdateVisual();
@@ -108,8 +142,6 @@ public abstract class SnakeActor : MonoBehaviour
         _moveDir = Vector2Int.zero;
         SpawnDeathTile(cell);
         SpawnDeathTile(_body[0]);
-        // maybe in the future i will use
-        // foreach (var cell in _body) GameManager.Instance.Env.Vacate(cell);
     }
 
     // For now just to indicate
@@ -122,6 +154,7 @@ public abstract class SnakeActor : MonoBehaviour
         );
         tileSR.color = Color.darkBlue;
         tileSR.transform.localScale = Vector3.one * 0.5f;
+        _deathRenderes.Add(tileSR);
     }
 
     private void AddVisualSegment()
@@ -133,8 +166,7 @@ public abstract class SnakeActor : MonoBehaviour
     }
 }
 
-
-public readonly struct SnakeSegment : IGridEntity
+public sealed class SnakeSegment : IGridEntity
 {
     public SnakeActor Owner { get; }
     public Vector2Int Cell { get; }

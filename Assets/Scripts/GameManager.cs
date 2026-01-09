@@ -4,7 +4,7 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    [SerializeField][Range(5, 20)] private uint _width, _height;
+    [SerializeField][Range(2, 30)] private uint _width, _height;
     [SerializeField] private float _uiSidePadding = 3f; // world units (maybe i will use in the future)
     [SerializeField] private SpriteRenderer _tilePrefab;
     [SerializeField] private Food _foodPrefab;
@@ -69,7 +69,8 @@ public class GameManager : MonoBehaviour
 
     public void SpawnFood(GridEnvironment env)
     {
-        Food food = Instantiate(_foodPrefab);
-        food.Spawn(env);
+        if(env.CurrentFood != null) Destroy(env.CurrentFood.gameObject);
+        env.SetCurrentFood(Instantiate(_foodPrefab));
+        env.CurrentFood.Spawn(env);
     }
 }
