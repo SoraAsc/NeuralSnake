@@ -17,7 +17,9 @@ public class AgentSnake : SnakeActor
 
         _agent = QLearningAgent.Create(
             GameManager.Instance.Env.GetNumStates(),
-            GameManager.Instance.Env.GetNumActions()
+            GameManager.Instance.Env.GetNumActions(),
+            0.01f,
+            0.95f
         );
         reward = bestReward = 0f;
         bodyMeans = new();

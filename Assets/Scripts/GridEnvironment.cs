@@ -32,18 +32,20 @@ public class GridEnvironment : IEnvironment<AgentSnake>
     public float GetReward(AgentSnake agent)
     {
         if (!agent.IsAlive) return -10f; // Death -10
-        // float reward = -0.01f; // step penalty
-        float reward = 0f;
+        float reward = -0.02f; // step penalty
 
         float currentDist = DistanceToFood(agent);
 
-        if (!_lastFoodDistance.TryGetValue(agent, out float lastDist))
-            lastDist = currentDist;
+        if (!_lastFoodDistance.TryGetValue(agent, out float lastDist)) lastDist = currentDist;
 
-        if (currentDist < lastDist) reward += 0.1f; // +0.1 Approach Food
-        else if (currentDist > lastDist) reward -= 0.1f; // -0.1 Run of the food
+        float delta = lastDist - currentDist;
 
-        if (_ateFoodThisStep.Remove(agent)) reward += 1f; // Eat Food +1
+        reward += delta * 0.5f;
+
+        // if (currentDist < lastDist) reward += 0.1f; // +0.1 Approach Food
+        // else if (currentDist > lastDist) reward -= 0.1f; // -0.1 Run of the food
+
+        if (_ateFoodThisStep.Remove(agent)) reward += 10f; // Eat Food +1
 
         _lastFoodDistance[agent] = currentDist;
 
@@ -77,9 +79,10 @@ public class GridEnvironment : IEnvironment<AgentSnake>
     // 0 -> Turn Left, 1 -> Continue, 2 -> Turn Right (relative to current movement)
     public uint GetNumActions() => 3;
 
-    // Danger Left/Right/Front
-    // Food Left/Right/Front
-    public uint GetNumStates() => 1u << 6; // 2 signal for each of these states
+    // Danger: Left / Right / Front (3 bits)
+    // Food direction: Forward / Backward / Left / Right (4 bits)
+    // Food Closer: Front / Left/ Right (3 bits)
+    public uint GetNumStates() => 1u << 10;
 
     //----------------- Custom -----------------//
     public bool IsInside(Vector2Int p) => p.x >= 0 && p.y >= 0 && p.x < Size.x && p.y < Size.y;

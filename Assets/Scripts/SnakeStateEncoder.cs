@@ -17,9 +17,9 @@ public static class SnakeStateEncoder
         bool dangerLeft  = IsDanger(head + left, env);
         bool dangerRight = IsDanger(head + right, env);
 
-        bool foodFront = IsFood(head, front, env);
-        bool foodLeft  = IsFood(head, left, env);
-        bool foodRight = IsFood(head, right, env);
+        FoodDirection(head, dir, env.CurrentFood.Cell, out bool foodFront, out bool foodBack, out bool foodLeft, out bool foodRight);
+
+        FoodCloser(head, dir, env.CurrentFood.Cell, env, out bool foodCloserFront, out bool foodCloserLeft, out bool foodCloserRight);
 
         uint state = 0;
 
@@ -28,8 +28,13 @@ public static class SnakeStateEncoder
         state |= (dangerRight ? 1u : 0u) << 2;
 
         state |= (foodFront ? 1u : 0u) << 3;
-        state |= (foodLeft  ? 1u : 0u) << 4;
-        state |= (foodRight ? 1u : 0u) << 5;
+        state |= (foodBack  ? 1u : 0u) << 4;
+        state |= (foodLeft  ? 1u : 0u) << 5;
+        state |= (foodRight ? 1u : 0u) << 6;
+
+        state |= (foodCloserFront ? 1u : 0u) << 7;
+        state |= (foodCloserLeft  ? 1u : 0u) << 8;
+        state |= (foodCloserRight ? 1u : 0u) << 9;
 
         return state;
     }
@@ -38,32 +43,64 @@ public static class SnakeStateEncoder
 
     private static bool IsDanger(Vector2Int cell, GridEnvironment env)
     {
+        if (!env.Wrap && !env.IsInside(cell)) return true;
+
         cell = env.Resolve(cell);
 
-        if (!env.IsInside(cell) && !env.Wrap) return true;
-
         var entity = env.Get(cell);
-
         return entity is SnakeSegment;
     }
 
-    private static bool IsFood(Vector2Int head, Vector2Int dir, GridEnvironment env)
+    private static void FoodDirection(
+        Vector2Int head,
+        Vector2Int dir,
+        Vector2Int food,
+        out bool front,
+        out bool back,
+        out bool left,
+        out bool right)
     {
-        Vector2Int pos = head;
+        Vector2Int toFood = food - head;
 
-        for (int i = 0; i < Mathf.Max(env.Size.x, env.Size.y); i++)
-        {
-            pos += dir;
-            pos = env.Resolve(pos);
+        front = Dot(toFood, dir) > 0;
+        back = Dot(toFood, -dir) > 0;
 
-            if (!env.IsInside(pos)) return false;
+        Vector2Int l = new(-dir.y, dir.x);
+        Vector2Int r = new(dir.y, -dir.x);
 
-            var entity = env.Get(pos);
-
-            if (entity is Food) return true;
-
-            if (entity is SnakeSegment) return false;
-        }
-        return false;
+        left = Dot(toFood, l) > 0;
+        right = Dot(toFood, r) > 0;
     }
+    
+    private static void FoodCloser(
+        Vector2Int head,
+        Vector2Int dir,
+        Vector2Int food,
+        GridEnvironment env,
+        out bool front,
+        out bool left,
+        out bool right)
+    {
+        int curr = Dist(head, food);
+
+        Vector2Int f = env.Resolve(head + dir);
+        Vector2Int l = env.Resolve(head + new Vector2Int(-dir.y, dir.x));
+        Vector2Int r = env.Resolve(head + new Vector2Int(dir.y, -dir.x));
+
+        front = Dist(f, food) < curr;
+        left  = Dist(l, food) < curr;
+        right = Dist(r, food) < curr;
+    }
+
+
+    private static int Dot(Vector2Int a, Vector2Int b)
+    {
+        return a.x * b.x + a.y * b.y;
+    }
+
+    private static int Dist(Vector2Int a, Vector2Int b)
+    {
+        return Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y);
+    }
+
 }
