@@ -160,7 +160,7 @@ public abstract class SnakeActor : MonoBehaviour
     private void AddVisualSegment()
     {
         SpriteRenderer sr = Instantiate(_tilePrefab, transform);
-        sr.transform.localScale = Vector3.one * 0.9f;
+        sr.transform.localScale = Vector3.one * 0.8f;
         sr.color = bodyColor;
         _renderers.Add(sr);
     }

@@ -10,7 +10,6 @@ public class AgentSnake : SnakeActor
     [SerializeField] private float reward, bestReward;
     [SerializeField] private double bodyAverage = 0f, rewardAverage = 0f;
     private List<int> bodyMeans;
-    private List<float> rewardMeans;
     protected override void Initialize()
     {
         base.Initialize();
@@ -23,9 +22,9 @@ public class AgentSnake : SnakeActor
         );
         reward = bestReward = 0f;
         bodyMeans = new();
-        rewardMeans = new();
 
-        _agent.SetPolicy(PolicyType.EpsilonGreedy, 0.1f);
+        _agent.SetPolicy(PolicyType.EpsilonGreedy, 1f);
+        _agent.SetEpsilonDecay(1.0, 0.01, 0.0005, EpsilonDecayType.Exponential, true);
 
         episodes = bestBodyLength = 0;
         rewardAverage = bodyAverage = 0f;
@@ -56,22 +55,22 @@ public class AgentSnake : SnakeActor
         float reward = env.GetReward(this);
         bool done = env.IsDone(this);
 
-        this.reward += reward;
+        // this.reward += reward;
 
         _agent.Update(state, action, reward, nextState, done);
-
+        _agent.UpdateEpsilonStep();
+        
         if (done)
         {
             if (bestReward < this.reward) bestReward = this.reward;
             if (_body.Count > bestBodyLength) bestBodyLength = _body.Count;
-            rewardMeans.Add(this.reward);
             bodyMeans.Add(_body.Count);
             bodyAverage = bodyMeans.Average();
-            rewardAverage = rewardMeans.Average();
+            rewardAverage = _agent.GetAverageReward();
             GameManager.Instance.Env.Reset(this);
-            this.reward = 0f;
-            episodes++;
-            // if (episodes == 500) _agent.SetPolicy(PolicyType.Greedy, 0.0f);
+            this.reward = (float)_agent.GetLastEpisodeReward();
+            // this.reward = 0f;
+            episodes = (int)_agent.GetEpisodeCount();
         }
     }
 
