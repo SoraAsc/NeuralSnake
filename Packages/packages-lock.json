@@ -1,5 +1,19 @@
 {
   "dependencies": {
+    "com.coffee.upm-git-extension": {
+      "version": "https://github.com/mob-sakai/UpmGitExtension.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "4779b6e243689dc36e0a7f80505037445d5779ee"
+    },
+    "com.soraasc.nnw": {
+      "version": "https://github.com/SoraAsc/NNW.git#unity",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "bd60c4c7de3c537e844ddc16b6f6d18a8d1f9f44"
+    },
     "com.unity.2d.animation": {
       "version": "13.0.2",
       "depth": 0,
