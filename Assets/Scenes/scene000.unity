@@ -385,8 +385,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2541cf76a08f872479fa41b3c6b94587, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
-  _width: 10
-  _height: 10
+  _width: 20
+  _height: 20
   _uiSidePadding: 3
   _tilePrefab: {fileID: 2139314135528034821, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
   _foodPrefab: {fileID: 8703253179980623577, guid: 9e0a098378c2c8549ac590087d122441, type: 3}
@@ -687,6 +687,8 @@ MonoBehaviour:
   bestBodyLength: 0
   reward: 0
   bestReward: 0
+  bodyAverage: 0
+  rewardAverage: 0
 --- !u!4 &8884223780425725584
 Transform:
   m_ObjectHideFlags: 0
