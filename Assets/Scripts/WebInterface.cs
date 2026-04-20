@@ -28,6 +28,7 @@ public class WebInterface : MonoBehaviour
         public int bodySize;
         public double realTimeTrained;
         public double acceleratedTimeTrained;
+        public string status;
     }
 
     [DllImport("__Internal")]
@@ -53,6 +54,12 @@ public class WebInterface : MonoBehaviour
     public void RemoveSimulation(int index)
     {
         GameManager.Instance.RemoveSimulation(index);
+    }
+
+    public void FocusSimulation(int index)
+    {
+        // FIXME: Some simulations are being placed in the same position as others
+        GameManager.Instance.FocusSimulation(index);
     }
 
     public void SetBackgroundColorHex(string hex)
@@ -113,13 +120,17 @@ public class WebInterface : MonoBehaviour
         if (index >= 0 && index < GameManager.Instance.Simulations.Count)
         {
             var snake = GameManager.Instance.Simulations[index].Snake;
+            bool isStopped = snake.IsPaused || TickManager.Instance.IsPaused();
+            string status = isStopped ? "stopped" : (snake.IsTesting ? "testing" : "training");
+
             Dispatch("neuralSnake:statsUpdated", new StatsPayload
             {
                 index = index,
                 reward = snake.CurrentReward,
                 bodySize = snake.CurrentBodyLength,
                 realTimeTrained = snake.RealTimeTrained,
-                acceleratedTimeTrained = snake.AcceleratedTimeTrained
+                acceleratedTimeTrained = snake.AcceleratedTimeTrained,
+                status = status
             });
         }
     }
