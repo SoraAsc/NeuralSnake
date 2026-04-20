@@ -47,7 +47,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSnake
   _tilePrefab: {fileID: 2139314135528034821, guid: a15f6881299d84d4c8617600af9cb118, type: 3}
   _moveDir: {x: 0, y: 0}
-  headColor: {r: 0.65882355, g: 0.6039216, b: 0.16470589, a: 1}
+  headColor: {r: 1, g: 1, b: 1, a: 1}
   bodyColor: {r: 0.5660378, g: 0.5259879, b: 0.20558918, a: 1}
 --- !u!1001 &8195376977627733272
 PrefabInstance:

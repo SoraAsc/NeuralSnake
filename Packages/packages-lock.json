@@ -12,7 +12,7 @@
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "bd60c4c7de3c537e844ddc16b6f6d18a8d1f9f44"
+      "hash": "ff01ecf74933fcb6e5d25873558ab1077f47e434"
     },
     "com.unity.2d.animation": {
       "version": "13.0.4",

@@ -19,17 +19,8 @@ public class Food : MonoBehaviour, IGridEntity
         snake.Grow();
         if (snake is AgentSnake agent) Grid.NotifyFoodEaten(agent);
 
-        Vector2Int newCell = Grid.GetRandomFreeCell();
-        if (newCell == -Vector2Int.one) return;
-
-        MoveTo(newCell);
-    }
-
-    private void MoveTo(Vector2Int newCell)
-    {
-        Grid.Vacate(Cell); // I don't need to use here, but i will use just to indicate...
-        Cell = newCell;
-        Grid.Occupy(Cell, this);
-        transform.localPosition = Grid.CellToWorld(Cell);
+        Grid.NotifyFoodConsumed();
+        Grid.Vacate(Cell, this);
+        Destroy(gameObject);
     }
 }

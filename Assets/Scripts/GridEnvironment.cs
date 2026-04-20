@@ -13,6 +13,12 @@ public class GridEnvironment : IEnvironment<AgentSnake>
     private readonly HashSet<AgentSnake> _ateFoodThisStep = new();
 
     public Food CurrentFood { get; private set; }
+    private bool _foodNeedsRespawn = false;
+
+    public Transform Container { get; set; }
+
+    public bool IsEnvDone() => (Size.x * Size.y) - 1 <= _cells.Count || _snakes.All(s => !s.IsAlive);
+    public bool IsDone(AgentSnake agent) => !agent.IsAlive;
 
     public GridEnvironment(bool wrap, Vector2Int size)
     {
@@ -42,18 +48,12 @@ public class GridEnvironment : IEnvironment<AgentSnake>
 
         reward += delta * 0.5f;
 
-        // if (currentDist < lastDist) reward += 0.1f; // +0.1 Approach Food
-        // else if (currentDist > lastDist) reward -= 0.1f; // -0.1 Run of the food
-
         if (_ateFoodThisStep.Remove(agent)) reward += 10f; // Eat Food +1
 
         _lastFoodDistance[agent] = currentDist;
 
         return reward;
     }
-
-    public bool IsEnvDone() => (Size.x * Size.y) - 1 <= _cells.Count || _snakes.All(s => !s.IsAlive);
-    public bool IsDone(AgentSnake agent) => !agent.IsAlive;
 
     public void ResetEnv()
     {
@@ -62,9 +62,32 @@ public class GridEnvironment : IEnvironment<AgentSnake>
         _cells.Clear();
         foreach (var snake in _snakes) snake.ClearSnake();
 
-        GameManager.Instance.SpawnFood(this);
+        _foodNeedsRespawn = false;
+        SpawnFood();
 
         foreach (var snake in _snakes) snake.HandleInit();
+    }
+
+    public void SpawnFood()
+    {
+        if (CurrentFood != null)
+        {
+            Vacate(CurrentFood.Cell, CurrentFood);
+            Object.Destroy(CurrentFood.gameObject);
+        }
+        CurrentFood = Object.Instantiate(GameManager.Instance.FoodPrefab, Container);
+        CurrentFood.Spawn(this);
+        _foodNeedsRespawn = false;
+    }
+
+    public void NotifyFoodConsumed()
+    {
+        _foodNeedsRespawn = true;
+    }
+
+    public void UpdateFoodIfNeeded()
+    {
+        if (_foodNeedsRespawn) SpawnFood();
     }
 
     public void Reset(AgentSnake agent)
@@ -150,20 +173,9 @@ public class GridEnvironment : IEnvironment<AgentSnake>
 
     private float DistanceToFood(AgentSnake agent)
     {
+        if (CurrentFood == null) return 0f;
         Vector2Int head = agent.Head;
-
-        float min = float.MaxValue;
-
-        foreach (var e in _cells.Values)
-        {
-            if (e is Food food)
-            {
-                float d = Vector2Int.Distance(head, food.Cell);
-                if (d < min) min = d;
-            }
-        }
-
-        return min == float.MaxValue ? 0f : min;
+        return Vector2Int.Distance(head, CurrentFood.Cell);
     }
 }
 

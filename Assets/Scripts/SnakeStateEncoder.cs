@@ -17,9 +17,14 @@ public static class SnakeStateEncoder
         bool dangerLeft  = IsDanger(head + left, env);
         bool dangerRight = IsDanger(head + right, env);
 
-        FoodDirection(head, dir, env.CurrentFood.Cell, out bool foodFront, out bool foodBack, out bool foodLeft, out bool foodRight);
+        bool foodFront = false, foodBack = false, foodLeft = false, foodRight = false;
+        bool foodCloserFront = false, foodCloserLeft = false, foodCloserRight = false;
 
-        FoodCloser(head, dir, env.CurrentFood.Cell, env, out bool foodCloserFront, out bool foodCloserLeft, out bool foodCloserRight);
+        if (env.CurrentFood != null)
+        {
+            FoodDirection(head, dir, env.CurrentFood.Cell, out foodFront, out foodBack, out foodLeft, out foodRight);
+            FoodCloser(head, dir, env.CurrentFood.Cell, env, out foodCloserFront, out foodCloserLeft, out foodCloserRight);
+        }
 
         uint state = 0;
 

@@ -6,17 +6,27 @@ using UnityEngine;
 public class AgentSnake : SnakeActor
 {
     private QLearningAgent _agent;
-    [SerializeField] private int episodes = 0, bestBodyLength;
+    [SerializeField] private int bestBodyLength;
     [SerializeField] private float reward, bestReward;
     [SerializeField] private double bodyAverage = 0f, rewardAverage = 0f;
     private List<int> bodyMeans;
+    public QLearningAgent Agent => _agent;
+    public int Episodes => (int)_agent.GetEpisodeCount();
+    public int SimulationIndex { get; set; } = -1;
+
     protected override void Initialize()
     {
         base.Initialize();
 
+        if (Env == null)
+        {
+            Debug.LogError("Environment is null during AgentSnake initialization!");
+            return;
+        }
+
         _agent = QLearningAgent.Create(
-            GameManager.Instance.Env.GetNumStates(),
-            GameManager.Instance.Env.GetNumActions(),
+            Env.GetNumStates(),
+            Env.GetNumActions(),
             0.01f,
             0.95f
         );
@@ -26,8 +36,35 @@ public class AgentSnake : SnakeActor
         _agent.SetPolicy(PolicyType.EpsilonGreedy, 1f);
         _agent.SetEpsilonDecay(1.0, 0.01, 0.0005, EpsilonDecayType.Exponential, true);
 
-        episodes = bestBodyLength = 0;
+        bestBodyLength = 0;
         rewardAverage = bodyAverage = 0f;
+    }
+
+    public void SetLearningRate(float lr) => _agent.SetLearningRate(lr);
+    public void SetDiscountFactor(float df) => _agent.SetDiscountFactor(df);
+    public void SetEpsilon(float eps) => _agent.SetPolicy(PolicyType.EpsilonGreedy, eps);
+    public void SetEpsilonDecay(double start, double min, double rate, int type, bool perStep) 
+    {
+        _agent.SetEpsilonDecay(start, min, rate, (EpsilonDecayType)type, perStep);
+    }
+    public void SetTraining(bool training) => _agent.SetTraining(training);
+    public double GetEpsilon() => _agent.GetEpsilon();
+    
+    public bool SaveAgent(string path) => _agent.Save(path);
+    public void LoadAgent(string path) 
+    {
+        var newAgent = QLearningAgent.Load(path);
+        if (newAgent != null)
+        {
+            _agent.Dispose();
+            _agent = newAgent;
+        }
+    }
+
+    public void ResetAgent()
+    {
+        _agent.Dispose();
+        Initialize();
     }
 
     protected override void OnEnable()
@@ -55,8 +92,6 @@ public class AgentSnake : SnakeActor
         float reward = env.GetReward(this);
         bool done = env.IsDone(this);
 
-        // this.reward += reward;
-
         _agent.Update(state, action, reward, nextState, done);
         _agent.UpdateEpsilonStep();
         
@@ -69,8 +104,9 @@ public class AgentSnake : SnakeActor
             rewardAverage = _agent.GetAverageReward();
             GameManager.Instance.Env.Reset(this);
             this.reward = (float)_agent.GetLastEpisodeReward();
-            // this.reward = 0f;
-            episodes = (int)_agent.GetEpisodeCount();
+                
+            WebInterface.Instance?.NotifyEpisodesUpdated(SimulationIndex, Episodes);
+            WebInterface.Instance?.NotifyEpisodesUpdated(-1); // Update average
         }
     }
 
