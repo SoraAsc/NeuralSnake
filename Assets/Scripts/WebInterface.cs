@@ -5,6 +5,7 @@ using System.Linq;
 public class WebInterface : MonoBehaviour
 {
     public static WebInterface Instance { get; private set; }
+    private Camera _mainCamera;
 
     [System.Serializable]
     private struct SimulationPayload
@@ -19,6 +20,16 @@ public class WebInterface : MonoBehaviour
         public int episodes;
     }
 
+    [System.Serializable]
+    private struct StatsPayload
+    {
+        public int index;
+        public float reward;
+        public int bodySize;
+        public double realTimeTrained;
+        public double acceleratedTimeTrained;
+    }
+
     [DllImport("__Internal")]
     private static extern void NeuralSnake_DispatchEvent(string eventName, string jsonPayload);
 
@@ -30,6 +41,7 @@ public class WebInterface : MonoBehaviour
             return;
         }
         Instance = this;
+        _mainCamera = Camera.main;
     }
 
     #region JS to Unity
@@ -43,17 +55,30 @@ public class WebInterface : MonoBehaviour
         GameManager.Instance.RemoveSimulation(index);
     }
 
-    public void StartTraining(int index = -1)
+    public void SetBackgroundColorHex(string hex)
     {
-        if (index == -1)
-            foreach (var sim in GameManager.Instance.Simulations) sim.Snake.SetTraining(true);
-        else if (index >= 0 && index < GameManager.Instance.Simulations.Count)
-            GameManager.Instance.Simulations[index].Snake.SetTraining(true);
+        if (_mainCamera == null) return;
+        if (ColorUtility.TryParseHtmlString(hex, out Color color)) _mainCamera.backgroundColor = color;
+    }
+
+    public void StartTraining(int index)
+    {
+        GameManager.Instance.SetSimulationMode(index, true);
         TickManager.Instance.SetPaused(false);
     }
 
-    // FIXME: Transform in Reset instead of all
-    public void ResetAll() => GameManager.Instance.ResetAllSimulations();
+    public void StartTesting(int index)
+    {
+        GameManager.Instance.SetSimulationMode(index, false);
+        TickManager.Instance.SetPaused(false);
+    }
+
+    public void PauseSimulation(int index, bool paused)
+    {
+        GameManager.Instance.SetSimulationPaused(index, paused);
+    }
+
+    public void ResetSim(int index) => GameManager.Instance.ResetSimulation(index);
 
     public void SetSimulationTickRate(float tickRate)
     {
@@ -72,7 +97,7 @@ public class WebInterface : MonoBehaviour
         Dispatch("neuralSnake:simulationRemoved", new SimulationPayload { index = index });
     }
 
-    public void NotifyEpisodesUpdated(int index = -1, int? episodes = null)
+    public void NotifyEpisodesUpdated(int index, int? episodes = null)
     {
         if (episodes == null)
         {
@@ -81,6 +106,22 @@ public class WebInterface : MonoBehaviour
         }
 
         Dispatch("neuralSnake:episodesUpdated", new EpisodePayload { index = index, episodes = episodes.Value });
+    }
+
+    public void NotifyStatsUpdated(int index)
+    {
+        if (index >= 0 && index < GameManager.Instance.Simulations.Count)
+        {
+            var snake = GameManager.Instance.Simulations[index].Snake;
+            Dispatch("neuralSnake:statsUpdated", new StatsPayload
+            {
+                index = index,
+                reward = snake.CurrentReward,
+                bodySize = snake.CurrentBodyLength,
+                realTimeTrained = snake.RealTimeTrained,
+                acceleratedTimeTrained = snake.AcceleratedTimeTrained
+            });
+        }
     }
 
     private void Dispatch<T>(string eventName, T payload)

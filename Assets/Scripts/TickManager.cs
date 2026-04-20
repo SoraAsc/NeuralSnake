@@ -12,6 +12,10 @@ public class TickManager : MonoBehaviour
 
     private float _timer = 0f;
 
+    public bool IsPaused() => _isPaused;
+    public float GetTickRate() => _ticksPerSecond;
+    public float TickInterval => 1f / _ticksPerSecond;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -28,7 +32,7 @@ public class TickManager : MonoBehaviour
 
         _timer += Time.deltaTime;
 
-        float interval = 1f / _ticksPerSecond;
+        float interval = TickInterval;
 
         while(_timer >= interval)
         {
@@ -46,22 +50,10 @@ public class TickManager : MonoBehaviour
         var sims = GameManager.Instance.Simulations;
         if (sims == null) return;
 
-        foreach (var sim in sims)
-        {
-            sim.Env?.UpdateFoodIfNeeded();
-        }
+        foreach (var sim in sims) sim.Env?.UpdateFoodIfNeeded();
     }
 
-    public void SetPaused(bool paused)
-    {
-        _isPaused = paused;
-    }
-
-    public void SetTickRate(float rate)
-    {
-        _ticksPerSecond = rate;
-    }
-
-    public bool IsPaused() => _isPaused;
-    public float GetTickRate() => _ticksPerSecond;
+    public void SetPaused(bool paused) => _isPaused = paused;
+    public void SetTickRate(float rate) => _ticksPerSecond = rate;
+    
 }

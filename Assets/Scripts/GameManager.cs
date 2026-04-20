@@ -15,7 +15,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Transform _simulationsContainer;
     [SerializeField] private Color _oddColor, _evenColor;
 
-    private List<SimulationInstance> _simulations = new();
+    private readonly List<SimulationInstance> _simulations = new();
     public List<SimulationInstance> Simulations => _simulations;
 
     public GridEnvironment Env => _simulations.Count > 0 ? _simulations[0].Env : null;
@@ -153,30 +153,60 @@ public class GameManager : MonoBehaviour
     {
         _width = width;
         _height = height;
-        ResetAllSimulations();
+        ResetSimulation(-1);
     }
 
-    public void ResetAllSimulations()
+    public void ResetSimulation(int index)
     {
-        foreach (var sim in _simulations)
+        if (index == -1)
         {
-            // Destroy old visual tiles
-            foreach (Transform child in sim.Container)
+            for (int i = 0; i < _simulations.Count; i++)
             {
-                if (child.name.StartsWith("Tile_")) Destroy(child.gameObject);
+                PerformFullReset(i);
             }
-
-            sim.Env = new GridEnvironment(true, new((int)_width, (int)_height))
-            {
-                Container = sim.Container
-            };
-            sim.Snake.Env = sim.Env;
-            sim.Env.Register(sim.Snake); // Register snake to the new environment
-            GenerateBackground(sim);
-            sim.Env.ResetEnv();
+        }
+        else if (index >= 0 && index < _simulations.Count)
+        {
+            PerformFullReset(index);
         }
         
         UpdateCamera();
+    }
+
+    private void PerformFullReset(int index)
+    {
+        SimulationInstance sim = _simulations[index];
+
+        // Destroy old visual tiles
+        List<Transform> toDestroy = new();
+        foreach (Transform child in sim.Container)
+        {
+            if (child.name.StartsWith("Tile_")) toDestroy.Add(child);
+        }
+        foreach (var t in toDestroy) Destroy(t.gameObject);
+
+        sim.Env = new GridEnvironment(true, new((int)_width, (int)_height))
+        {
+            Container = sim.Container
+        };
+        sim.Snake.Env = sim.Env;
+        sim.Env.Register(sim.Snake); // Register snake to the new environment
+        GenerateBackground(sim);
+        sim.Env.ResetEnv();
+    }
+
+    public void SetSimulationPaused(int index, bool paused)
+    {
+        if (index == -1) TickManager.Instance.SetPaused(paused);
+        else if (index >= 0 && index < _simulations.Count) _simulations[index].Snake.IsPaused = paused;
+    }
+
+    public void SetSimulationMode(int index, bool trainingMode)
+    {
+        if (index == -1)
+            foreach (var sim in _simulations) sim.Snake.SetTraining(trainingMode);
+        else if (index >= 0 && index < _simulations.Count) 
+            _simulations[index].Snake.SetTraining(trainingMode);
     }
 
     public void FocusSimulation(int index)

@@ -1,18 +1,21 @@
-using System.Collections.Generic;
-using System.Linq;
 using NNW.Core.RL;
 using UnityEngine;
 
 public class AgentSnake : SnakeActor
 {
     private QLearningAgent _agent;
-    [SerializeField] private int bestBodyLength;
-    [SerializeField] private float reward, bestReward;
-    [SerializeField] private double bodyAverage = 0f, rewardAverage = 0f;
-    private List<int> bodyMeans;
-    public QLearningAgent Agent => _agent;
+    private double _realTimeTrained = 0;
+    private long _totalTicks = 0;
+
     public int Episodes => (int)_agent.GetEpisodeCount();
     public int SimulationIndex { get; set; } = -1;
+    public bool IsPaused { get; set; } = false;
+    public bool IsTesting { get; private set; } = false;
+
+    public float CurrentReward => (float)_agent.GetLastEpisodeReward();
+    public int CurrentBodyLength => _body?.Count ?? 0;
+    public double RealTimeTrained => _realTimeTrained; // seconds
+    public double AcceleratedTimeTrained => _totalTicks * TickManager.Instance.TickInterval; // seconds
 
     protected override void Initialize()
     {
@@ -30,42 +33,49 @@ public class AgentSnake : SnakeActor
             0.01f,
             0.95f
         );
-        reward = bestReward = 0f;
-        bodyMeans = new();
-
+        
         _agent.SetPolicy(PolicyType.EpsilonGreedy, 1f);
         _agent.SetEpsilonDecay(1.0, 0.01, 0.0005, EpsilonDecayType.Exponential, true);
 
-        bestBodyLength = 0;
-        rewardAverage = bodyAverage = 0f;
+        IsTesting = false;
+        _realTimeTrained = 0;
+        _totalTicks = 0;
     }
 
-    public void SetLearningRate(float lr) => _agent.SetLearningRate(lr);
-    public void SetDiscountFactor(float df) => _agent.SetDiscountFactor(df);
-    public void SetEpsilon(float eps) => _agent.SetPolicy(PolicyType.EpsilonGreedy, eps);
-    public void SetEpsilonDecay(double start, double min, double rate, int type, bool perStep) 
+    private void Update()
     {
-        _agent.SetEpsilonDecay(start, min, rate, (EpsilonDecayType)type, perStep);
-    }
-    public void SetTraining(bool training) => _agent.SetTraining(training);
-    public double GetEpsilon() => _agent.GetEpsilon();
-    
-    public bool SaveAgent(string path) => _agent.Save(path);
-    public void LoadAgent(string path) 
-    {
-        var newAgent = QLearningAgent.Load(path);
-        if (newAgent != null)
+        if (!IsPaused && !IsTesting && TickManager.Instance != null && !TickManager.Instance.IsPaused())
         {
-            _agent.Dispose();
-            _agent = newAgent;
+            _realTimeTrained += Time.deltaTime;
         }
     }
 
-    public void ResetAgent()
+    public void SetTraining(bool training) 
     {
-        _agent.Dispose();
-        Initialize();
+        _agent.SetTraining(training);
+        IsTesting = !training;
     }
+
+    // public void SetLearningRate(float lr) => _agent.SetLearningRate(lr);
+    // public void SetDiscountFactor(float df) => _agent.SetDiscountFactor(df);
+    // public void SetEpsilon(float eps) => _agent.SetPolicy(PolicyType.EpsilonGreedy, eps);
+    // public void SetEpsilonDecay(double start, double min, double rate, int type, bool perStep) 
+    // {
+    //     _agent.SetEpsilonDecay(start, min, rate, (EpsilonDecayType)type, perStep);
+    // }
+
+    // public double GetEpsilon() => _agent.GetEpsilon();
+    
+    // public bool SaveAgent(string path) => _agent.Save(path);
+    // public void LoadAgent(string path) 
+    // {
+    //     var newAgent = QLearningAgent.Load(path);
+    //     if (newAgent != null)
+    //     {
+    //         _agent.Dispose();
+    //         _agent = newAgent;
+    //     }
+    // }
 
     protected override void OnEnable()
     {
@@ -81,6 +91,10 @@ public class AgentSnake : SnakeActor
 
     private void HandleDirection()
     {
+        if (IsPaused) return;
+
+        if (!IsTesting) _totalTicks++;
+
         var env = GameManager.Instance.Env;
 
         uint state = env.GetState(this);
@@ -97,17 +111,13 @@ public class AgentSnake : SnakeActor
         
         if (done)
         {
-            if (bestReward < this.reward) bestReward = this.reward;
-            if (_body.Count > bestBodyLength) bestBodyLength = _body.Count;
-            bodyMeans.Add(_body.Count);
-            bodyAverage = bodyMeans.Average();
-            rewardAverage = _agent.GetAverageReward();
             GameManager.Instance.Env.Reset(this);
-            this.reward = (float)_agent.GetLastEpisodeReward();
                 
             WebInterface.Instance?.NotifyEpisodesUpdated(SimulationIndex, Episodes);
-            WebInterface.Instance?.NotifyEpisodesUpdated(-1); // Update average
+            WebInterface.Instance?.NotifyEpisodesUpdated(-1);
         }
+
+        WebInterface.Instance?.NotifyStatsUpdated(SimulationIndex);
     }
 
     public void ApplyAction(uint action)
