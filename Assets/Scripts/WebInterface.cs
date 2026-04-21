@@ -80,9 +80,9 @@ public class WebInterface : MonoBehaviour
         TickManager.Instance.SetPaused(false);
     }
 
-    public void PauseSimulation(int index, bool paused)
+    public void PauseSimulation(int index)
     {
-        GameManager.Instance.SetSimulationPaused(index, paused);
+        GameManager.Instance.SetSimulationPaused(index, true);
     }
 
     public void ResetSim(int index) => GameManager.Instance.ResetSimulation(index);
