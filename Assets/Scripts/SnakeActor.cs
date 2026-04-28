@@ -34,7 +34,6 @@ public abstract class SnakeActor : MonoBehaviour
     public void HandleInit()
     {
         _isAlive = true;
-        IsPaused = false;
         _tempMoveDir = _moveDir = Vector2Int.zero;
 
         _body = new();
@@ -78,7 +77,6 @@ public abstract class SnakeActor : MonoBehaviour
         _tempMoveDir = _moveDir = Vector2Int.zero;
         _pendingGrow = 0;
         _isAlive = false;
-        IsPaused = false;
     }
 
     private void HandleMovement()

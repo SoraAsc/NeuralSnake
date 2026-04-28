@@ -49,12 +49,6 @@ MonoBehaviour:
   _moveDir: {x: 0, y: 0}
   headColor: {r: 1, g: 1, b: 1, a: 1}
   bodyColor: {r: 0.5647059, g: 0.5254902, b: 0.20392157, a: 1}
-  episodes: 0
-  bestBodyLength: 0
-  reward: 0
-  bestReward: 0
-  bodyAverage: 0
-  rewardAverage: 0
 --- !u!1 &7021303612553139873
 GameObject:
   m_ObjectHideFlags: 0

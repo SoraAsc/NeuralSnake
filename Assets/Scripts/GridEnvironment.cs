@@ -20,10 +20,11 @@ public class GridEnvironment : IEnvironment<AgentSnake>
     public bool IsEnvDone() => (Size.x * Size.y) - 1 <= _cells.Count || _snakes.All(s => !s.IsAlive);
     public bool IsDone(AgentSnake agent) => !agent.IsAlive;
 
-    public GridEnvironment(bool wrap, Vector2Int size)
+    public GridEnvironment(bool wrap, Vector2Int size, Transform container = null)
     {
         Wrap = wrap;
         Size = size;
+        Container = container;
         ResetEnv();
     }
 

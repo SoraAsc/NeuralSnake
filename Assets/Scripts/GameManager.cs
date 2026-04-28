@@ -62,10 +62,7 @@ public class GameManager : MonoBehaviour
         GameObject simGo = new($"Simulation_{index}");
         simGo.transform.SetParent(_simulationsContainer);
         
-        GridEnvironment env = new(true, new((int)_width, (int)_height))
-        {
-            Container = simGo.transform
-        };
+        GridEnvironment env = new(true, new((int)_width, (int)_height), simGo.transform);
 
         SimulationInstance sim = new()
         {
@@ -87,8 +84,6 @@ public class GameManager : MonoBehaviour
 
         UpdateSimulationsLayout();
         
-        env.SpawnFood(); // Ensure food is spawned for the new environment
-
         // Notify WebInterface (which will notify JS)
         WebInterface.Instance?.NotifySimulationCreated(index);
 
@@ -184,24 +179,24 @@ public class GameManager : MonoBehaviour
     private void PerformFullReset(int index)
     {
         SimulationInstance sim = _simulations[index];
+        bool wasPaused = sim.Snake.IsPaused;
 
-        // Destroy old visual tiles
-        List<Transform> toDestroy = new();
+        // Destroy all children in the container except the snake
+        List<GameObject> toDestroy = new();
         foreach (Transform child in sim.Container)
         {
-            if (child.name.StartsWith("Tile_")) toDestroy.Add(child);
+            if (child.gameObject != sim.Snake.gameObject) toDestroy.Add(child.gameObject);
         }
-        foreach (var t in toDestroy) Destroy(t.gameObject);
+        foreach (var go in toDestroy) Destroy(go);
 
-        sim.Env = new GridEnvironment(true, new((int)_width, (int)_height))
-        {
-            Container = sim.Container
-        };
+        sim.Env = new GridEnvironment(true, new((int)_width, (int)_height), sim.Container);
         sim.Snake.Env = sim.Env;
         sim.Snake.ResetBestStats();
         sim.Env.Register(sim.Snake); // Register snake to the new environment
         GenerateBackground(sim);
         sim.Env.ResetEnv();
+
+        sim.Snake.IsPaused = wasPaused;
     }
 
     public void SetSimulationPaused(int index, bool paused)
