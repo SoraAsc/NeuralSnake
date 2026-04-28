@@ -26,6 +26,8 @@ public class WebInterface : MonoBehaviour
         public int index;
         public float reward;
         public int bodySize;
+        public float bestReward;
+        public int bestBodySize;
         public double realTimeTrained;
         public double acceleratedTimeTrained;
         public string status;
@@ -71,21 +73,30 @@ public class WebInterface : MonoBehaviour
     public void StartTraining(int index)
     {
         GameManager.Instance.SetSimulationMode(index, true);
+        GameManager.Instance.SetSimulationPaused(index, false);
         TickManager.Instance.SetPaused(false);
+        NotifyStatsUpdated(index);
     }
 
     public void StartTesting(int index)
     {
         GameManager.Instance.SetSimulationMode(index, false);
+        GameManager.Instance.SetSimulationPaused(index, false);
         TickManager.Instance.SetPaused(false);
+        NotifyStatsUpdated(index);
     }
 
     public void PauseSimulation(int index)
     {
         GameManager.Instance.SetSimulationPaused(index, true);
+        NotifyStatsUpdated(index);
     }
 
-    public void ResetSim(int index) => GameManager.Instance.ResetSimulation(index);
+    public void ResetSim(int index) 
+    {
+        GameManager.Instance.ResetSimulation(index);
+        NotifyStatsUpdated(index);
+    }
 
     public void SetSimulationTickRate(float tickRate)
     {
@@ -117,6 +128,12 @@ public class WebInterface : MonoBehaviour
 
     public void NotifyStatsUpdated(int index)
     {
+        if (index == -1)
+        {
+            for (int i = 0; i < GameManager.Instance.Simulations.Count; i++) NotifyStatsUpdated(i);
+            return;
+        }
+
         if (index >= 0 && index < GameManager.Instance.Simulations.Count)
         {
             var snake = GameManager.Instance.Simulations[index].Snake;
@@ -128,6 +145,8 @@ public class WebInterface : MonoBehaviour
                 index = index,
                 reward = snake.CurrentReward,
                 bodySize = snake.CurrentBodyLength,
+                bestReward = snake.BestReward,
+                bestBodySize = snake.BestBodySize,
                 realTimeTrained = snake.RealTimeTrained,
                 acceleratedTimeTrained = snake.AcceleratedTimeTrained,
                 status = status

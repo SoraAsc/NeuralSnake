@@ -9,13 +9,14 @@ public class AgentSnake : SnakeActor
 
     public int Episodes => (int)_agent.GetEpisodeCount();
     public int SimulationIndex { get; set; } = -1;
-    public bool IsPaused { get; set; } = false;
     public bool IsTesting { get; private set; } = false;
 
     public float CurrentReward => (float)_agent.GetLastEpisodeReward();
     public int CurrentBodyLength => _body?.Count ?? 0;
+    public float BestReward { get; private set; } = 0f;
+    public int BestBodySize { get; private set; } = 0;
     public double RealTimeTrained => _realTimeTrained; // seconds
-    public double AcceleratedTimeTrained => _totalTicks * TickManager.Instance.TickInterval; // seconds
+    public double AcceleratedTimeTrained => _totalTicks * 0.1;
 
     protected override void Initialize()
     {
@@ -33,7 +34,6 @@ public class AgentSnake : SnakeActor
             0.01f,
             0.95f
         );
-        
         _agent.SetPolicy(PolicyType.EpsilonGreedy, 1f);
         _agent.SetEpsilonDecay(1.0, 0.01, 0.0005, EpsilonDecayType.Exponential, true);
 
@@ -54,6 +54,14 @@ public class AgentSnake : SnakeActor
     {
         _agent.SetTraining(training);
         IsTesting = !training;
+    }
+
+    public void ResetBestStats()
+    {
+        BestReward = 0f;
+        BestBodySize = 0;
+        _realTimeTrained = 0;
+        _totalTicks = 0;
     }
 
     // public void SetLearningRate(float lr) => _agent.SetLearningRate(lr);
@@ -95,7 +103,7 @@ public class AgentSnake : SnakeActor
 
         if (!IsTesting) _totalTicks++;
 
-        var env = GameManager.Instance.Env;
+        var env = Env;
 
         uint state = env.GetState(this);
         uint action = _agent.ChooseAction(state);
@@ -106,12 +114,19 @@ public class AgentSnake : SnakeActor
         float reward = env.GetReward(this);
         bool done = env.IsDone(this);
 
-        _agent.Update(state, action, reward, nextState, done);
-        _agent.UpdateEpsilonStep();
+        if (!IsTesting) // ONLY update the agent and epsilon if we are in training mode
+        {
+            _agent.Update(state, action, reward, nextState, done);
+            _agent.UpdateEpsilonStep();
+        }
         
+        if (CurrentBodyLength > BestBodySize) BestBodySize = CurrentBodyLength;
+
         if (done)
         {
-            GameManager.Instance.Env.Reset(this);
+            if(!IsTesting) _agent.NotifyEpisodeEnd();
+            if (CurrentReward > BestReward) BestReward = CurrentReward;
+            Env.Reset(this);
                 
             WebInterface.Instance?.NotifyEpisodesUpdated(SimulationIndex, Episodes);
             WebInterface.Instance?.NotifyEpisodesUpdated(-1);

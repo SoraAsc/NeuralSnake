@@ -62,11 +62,6 @@ public class GameManager : MonoBehaviour
         GameObject simGo = new($"Simulation_{index}");
         simGo.transform.SetParent(_simulationsContainer);
         
-        // Simple grid layout for simulations
-        int cols = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(index + 1)));
-        Vector3 offset = new((index % cols) * _simulationSpacing, -(index / cols) * _simulationSpacing, 0);
-        simGo.transform.position = offset;
-
         GridEnvironment env = new(true, new((int)_width, (int)_height))
         {
             Container = simGo.transform
@@ -75,21 +70,22 @@ public class GameManager : MonoBehaviour
         SimulationInstance sim = new()
         {
             Env = env,
-            Offset = offset,
             Container = simGo.transform
         };
+
+        _simulations.Add(sim);
 
         GenerateBackground(sim);
 
         // Instantiate and ensure Env is set before snake's internal initialization
-        AgentSnake snake = Instantiate(_snakePrefab, offset, Quaternion.identity, simGo.transform);
+        AgentSnake snake = Instantiate(_snakePrefab, Vector3.zero, Quaternion.identity, simGo.transform);
         snake.SimulationIndex = index;
         snake.Env = env;
         snake.InitializeFromManager();
         
         sim.Snake = snake;
 
-        _simulations.Add(sim);
+        UpdateSimulationsLayout();
         
         env.SpawnFood(); // Ensure food is spawned for the new environment
 
@@ -108,14 +104,27 @@ public class GameManager : MonoBehaviour
         Destroy(sim.Container.gameObject);
         _simulations.RemoveAt(index);
 
-        for (int i = index; i < _simulations.Count; i++)
-        {
-            _simulations[i].Snake.SimulationIndex = i;
-        }
+        UpdateSimulationsLayout();
 
         WebInterface.Instance?.NotifySimulationRemoved(index); // Notify JS
         
         UpdateCamera(); // Update layout/camera if needed
+    }
+
+    private void UpdateSimulationsLayout()
+    {
+        int count = _simulations.Count;
+        int cols = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(count)));
+
+        for (int i = 0; i < count; i++)
+        {
+            var sim = _simulations[i];
+            sim.Snake.SimulationIndex = i;
+            
+            Vector3 offset = new((i % cols) * _simulationSpacing, -(i / cols) * _simulationSpacing, 0);
+            sim.Offset = offset;
+            sim.Container.position = offset;
+        }
     }
 
     private void GenerateBackground(SimulationInstance sim)
@@ -140,10 +149,9 @@ public class GameManager : MonoBehaviour
         bool isOdd = (row + col) % 2 != 0;
         SpriteRenderer tileSR = Instantiate(
             _tilePrefab,
-            sim.Offset + new Vector3(x, y, 0),
-            Quaternion.identity,
             sim.Container
         );
+        tileSR.transform.localPosition = new Vector3(x, y, 0);
         tileSR.name = $"Tile_{row}x{col}";
         tileSR.transform.localScale = Vector3.one * 0.95f;
         tileSR.color = isOdd ? _oddColor : _evenColor;
@@ -190,6 +198,7 @@ public class GameManager : MonoBehaviour
             Container = sim.Container
         };
         sim.Snake.Env = sim.Env;
+        sim.Snake.ResetBestStats();
         sim.Env.Register(sim.Snake); // Register snake to the new environment
         GenerateBackground(sim);
         sim.Env.ResetEnv();
@@ -197,7 +206,11 @@ public class GameManager : MonoBehaviour
 
     public void SetSimulationPaused(int index, bool paused)
     {
-        if (index == -1) TickManager.Instance.SetPaused(paused);
+        if (index == -1)
+        {
+            TickManager.Instance.SetPaused(paused);
+            foreach (var sim in _simulations) sim.Snake.IsPaused = paused;
+        }
         else if (index >= 0 && index < _simulations.Count) _simulations[index].Snake.IsPaused = paused;
     }
 

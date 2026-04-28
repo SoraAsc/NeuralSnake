@@ -13,6 +13,7 @@ public abstract class SnakeActor : MonoBehaviour
     protected int _pendingGrow = 0;
 
     public bool IsAlive => _isAlive;
+    public bool IsPaused { get; set; } = false;
     public Vector2Int CurrentDirection => _moveDir;
     public Vector2Int Head => _body[0];
     public GridEnvironment Env { get; set; }
@@ -32,6 +33,7 @@ public abstract class SnakeActor : MonoBehaviour
     public void HandleInit()
     {
         _isAlive = true;
+        IsPaused = false;
         _tempMoveDir = _moveDir = Vector2Int.zero;
 
         _body = new();
@@ -75,10 +77,13 @@ public abstract class SnakeActor : MonoBehaviour
         _tempMoveDir = _moveDir = Vector2Int.zero;
         _pendingGrow = 0;
         _isAlive = false;
+        IsPaused = false;
     }
 
     private void HandleMovement()
     {
+        if (IsPaused) return;
+
         _moveDir = _tempMoveDir;
         if (!_isAlive || _moveDir == Vector2Int.zero) return;
         Vector2Int next = _body[0] + _moveDir;
