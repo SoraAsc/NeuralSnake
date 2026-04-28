@@ -17,6 +17,7 @@ public abstract class SnakeActor : MonoBehaviour
     public Vector2Int CurrentDirection => _moveDir;
     public Vector2Int Head => _body[0];
     public GridEnvironment Env { get; set; }
+    public IReadOnlyList<Vector2Int> GetBody() => _body;
 
     protected virtual void OnEnable() => TickManager.OnTick += HandleMovement;
     protected virtual void OnDisable() => TickManager.OnTick -= HandleMovement;
@@ -143,12 +144,14 @@ public abstract class SnakeActor : MonoBehaviour
             _renderers[i].transform.localPosition = Env.CellToWorld(_body[i]);
     }
 
-    private void Die(Vector2Int cell)
+    public void Die(Vector2Int cell = default)
     {
+        if (!_isAlive) return;
         _isAlive = false;
         _moveDir = Vector2Int.zero;
+        if (cell == default && _body.Count > 0) cell = _body[0];
         SpawnDeathTile(cell);
-        SpawnDeathTile(_body[0]);
+        if (_body.Count > 0) SpawnDeathTile(_body[0]);
     }
 
     // For now just to indicate

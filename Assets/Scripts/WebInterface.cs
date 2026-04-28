@@ -60,7 +60,6 @@ public class WebInterface : MonoBehaviour
 
     public void FocusSimulation(int index)
     {
-        // FIXME: Some simulations are being placed in the same position as others
         GameManager.Instance.FocusSimulation(index);
     }
 
@@ -92,6 +91,7 @@ public class WebInterface : MonoBehaviour
         NotifyStatsUpdated(index);
     }
 
+    // FIXME: I need to verify if PerformFullReset in fact perform a full reset
     public void ResetSim(int index) 
     {
         GameManager.Instance.ResetSimulation(index);

@@ -9,8 +9,8 @@ public class GridEnvironment : IEnvironment<AgentSnake>
     public bool Wrap;
     private readonly HashSet<SnakeActor> _snakes = new();
     private readonly Dictionary<Vector2Int, IGridEntity> _cells = new();
-    private readonly Dictionary<AgentSnake, float> _lastFoodDistance = new();
     private readonly HashSet<AgentSnake> _ateFoodThisStep = new();
+    private readonly Dictionary<AgentSnake, int> _stepsWithoutFood = new();
 
     public Food CurrentFood { get; private set; }
     private bool _foodNeedsRespawn = false;
@@ -37,20 +37,26 @@ public class GridEnvironment : IEnvironment<AgentSnake>
 
     public float GetReward(AgentSnake agent)
     {
-        if (!agent.IsAlive) return -10f; // Death -10
+        if (!agent.IsAlive) return -50f; // Death -50
         float reward = -0.02f; // step penalty
 
-        float currentDist = DistanceToFood(agent);
+        if (_ateFoodThisStep.Remove(agent)) 
+        {
+            reward += 20f; 
+            _stepsWithoutFood[agent] = 0;
+        }
+        else
+        {
+            int steps = _stepsWithoutFood.GetValueOrDefault(agent) + 1;
+            _stepsWithoutFood[agent] = steps;
 
-        if (!_lastFoodDistance.TryGetValue(agent, out float lastDist)) lastDist = currentDist;
-
-        float delta = lastDist - currentDist;
-
-        reward += delta * 0.5f;
-
-        if (_ateFoodThisStep.Remove(agent)) reward += 10f; // Eat Food +1
-
-        _lastFoodDistance[agent] = currentDist;
+            // Starvation: if the snake is stuck in a loop for too long, it dies
+            if (steps > (Size.x * Size.y) * 2) 
+            {
+                agent.Die(); 
+                return -50f; 
+            }
+        }
 
         return reward;
     }
@@ -58,7 +64,7 @@ public class GridEnvironment : IEnvironment<AgentSnake>
     public void ResetEnv()
     {
         _ateFoodThisStep.Clear();
-        _lastFoodDistance.Clear();
+        _stepsWithoutFood.Clear();
         _cells.Clear();
         foreach (var snake in _snakes) snake.ClearSnake();
 
@@ -93,8 +99,8 @@ public class GridEnvironment : IEnvironment<AgentSnake>
     public void Reset(AgentSnake agent)
     {
         agent.ResetSnake();
-        _lastFoodDistance.Remove(agent);
         _ateFoodThisStep.Remove(agent);
+        _stepsWithoutFood.Remove(agent);
 
         agent.HandleInit();
     }
@@ -102,10 +108,17 @@ public class GridEnvironment : IEnvironment<AgentSnake>
     // 0 -> Turn Left, 1 -> Continue, 2 -> Turn Right (relative to current movement)
     public uint GetNumActions() => 3;
 
-    // Danger: Left / Right / Front (3 bits)
-    // Food direction: Forward / Backward / Left / Right (4 bits)
-    // Food Closer: Front / Left/ Right (3 bits)
-    public uint GetNumStates() => 1u << 10;
+    /*
+     * Bits Summary (Total 7 bits -> 128 states):
+     * [0] Danger Front
+     * [1] Danger Left
+     * [2] Danger Right
+     * [3] Food Front
+     * [4] Food Back
+     * [5] Food Left
+     * [6] Food Right
+     */
+    public uint GetNumStates() => 1u << 7;
 
     //----------------- Custom -----------------//
     public bool IsInside(Vector2Int p) => p.x >= 0 && p.y >= 0 && p.x < Size.x && p.y < Size.y;
